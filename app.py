@@ -4,7 +4,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 import plotly.express as px
-import plotly.graph_objects as go
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -148,28 +147,24 @@ with tab1:
         st.markdown("#### Sample Cleaned Data")
         st.dataframe(df_clean.head(8), use_container_width=True)
 
-    st.markdown("#### Correlation Heatmap")
-    corr = df_clean.corr(numeric_only=True)
-    fig_hm = go.Figure(
-        data=go.Heatmap(
-            z=corr.values,
-            x=corr.columns,
-            y=corr.index,
-            colorscale="RdBu_r",
-            zmin=-1,
-            zmax=1,
-            hoverongaps=False,
-            colorbar=dict(title="Corr")
-        )
+    st.markdown("#### Model Accuracy Comparison")
+    acc_df = metrics_df.sort_values("Accuracy", ascending=False)
+    fig_acc = px.bar(
+        acc_df,
+        x="Model",
+        y="Accuracy",
+        color="Model",
+        text=acc_df["Accuracy"].apply(lambda v: f"{v:.2%}"),
+        range_y=[0, 1.08]
     )
-    fig_hm.update_layout(
-        height=700,
-        margin=dict(l=10, r=10, t=20, b=130),
+    fig_acc.update_traces(textposition="outside")
+    fig_acc.update_layout(
+        showlegend=False,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        yaxis=dict(autorange="reversed")
+        yaxis_tickformat=".0%"
     )
-    st.plotly_chart(fig_hm, use_container_width=True)
+    st.plotly_chart(fig_acc, use_container_width=True)
 
 # ================= TAB 2: MODEL COMPARISON =================
 with tab2:
