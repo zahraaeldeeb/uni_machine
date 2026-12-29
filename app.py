@@ -12,14 +12,12 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 
-# Page Configuration
 st.set_page_config(
     page_title="Blood Cell Anomaly Detection",
     page_icon="🩸",
     layout="wide"
 )
 
-# Custom CSS for a clean look
 st.markdown("""
     <style>
     .stMetric {
@@ -31,7 +29,6 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# 1. Load & Preprocess Data (Cached)
 @st.cache_data
 def load_and_clean_data():
     df = pd.read_csv("blood_cell_anomaly_detection.csv")
@@ -48,7 +45,6 @@ def load_and_clean_data():
         df_clean["patient_age_group"] = df_clean["patient_age_group"].map({"Pediatric": 0, "Adult": 1, "Elderly": 2})
     return df, df_clean
 
-# 2. Train Models (Cached)
 @st.cache_resource
 def train_models(df_clean):
     X = df_clean.drop(columns=["anomaly_label"])
@@ -63,9 +59,13 @@ def train_models(df_clean):
     X_test_scaled = scaler.transform(X_test)
 
     models = {
-        "Random Forest": RandomForestClassifier(n_estimators=100, random_state=42),
-        "Decision Tree": DecisionTreeClassifier(random_state=42),
-        "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42)
+        "Random Forest": RandomForestClassifier(
+            n_estimators=150, max_depth=10, min_samples_leaf=5, random_state=42
+        ),
+        "Decision Tree": DecisionTreeClassifier(
+            max_depth=8, min_samples_leaf=10, random_state=42
+        ),
+        "Logistic Regression": LogisticRegression(max_iter=1000, C=0.5, random_state=42)
     }
 
     results = []
@@ -91,7 +91,6 @@ def train_models(df_clean):
 
     return trained_models, scaler, pd.DataFrame(results), X.columns, X.describe()
 
-# Load Data & Models
 try:
     raw_df, df_clean = load_and_clean_data()
     trained_models, scaler, metrics_df, feature_names, stats = train_models(df_clean)
@@ -99,11 +98,9 @@ except FileNotFoundError:
     st.error("⚠️ ملف `blood_cell_anomaly_detection.csv` مش موجود جنب `app.py`. ارفعوه على GitHub الأول!")
     st.stop()
 
-# Header
 st.title("🩸 Blood Cell Anomaly Detection")
 st.markdown("**Machine Learning Classification Project** — Classifying blood cells as **Normal (0)** or **Abnormal (1)**.")
 
-# Sidebar - Team Info
 with st.sidebar:
     st.header("👥 Project Team")
     st.markdown("""
@@ -115,10 +112,8 @@ with st.sidebar:
     st.divider()
     st.info("Dataset Source: [Kaggle - Blood Cell Anomaly Detection 2025](https://www.kaggle.com/datasets/alitaqishah/blood-cell-anomaly-detection-2025)")
 
-# Tabs
 tab1, tab2, tab3 = st.tabs(["📊 Data & EDA", "🤖 Model Comparison", "🔍 Live Prediction"])
 
-# ================= TAB 1: EDA =================
 with tab1:
     st.subheader("Dataset Overview")
     c1, c2, c3, c4 = st.columns(4)
@@ -166,7 +161,6 @@ with tab1:
     )
     st.plotly_chart(fig_acc, use_container_width=True)
 
-# ================= TAB 2: MODEL COMPARISON =================
 with tab2:
     st.subheader("Performance Metrics Comparison")
     display_df = metrics_df.drop(columns=["Confusion Matrix"]).style.format({
@@ -202,13 +196,12 @@ with tab2:
             ax_cm.set_ylabel("Actual")
             st.pyplot(fig_cm, transparent=True)
 
-# ================= TAB 3: LIVE PREDICTION =================
 with tab3:
     st.subheader("Predict a Single Blood Cell")
     selected_model_name = st.selectbox("Choose Model:", list(trained_models.keys()))
 
     st.markdown("Load a real sample from the dataset to test:")
-    sample_cols = st.columns(3)
+    sample_cols = st.columns(2)
     if sample_cols[0].button("🟢 Load Normal Sample (0)", use_container_width=True):
         row = df_clean[df_clean["anomaly_label"] == 0].drop(columns=["anomaly_label"]).iloc[0]
         st.session_state["sample_input"] = row.to_dict()
@@ -218,10 +211,6 @@ with tab3:
         row = df_clean[df_clean["anomaly_label"] == 1].drop(columns=["anomaly_label"]).iloc[0]
         st.session_state["sample_input"] = row.to_dict()
         st.session_state["sample_status"] = "Loaded a real Abnormal (1) sample."
-
-    if sample_cols[2].button("🔄 Reset to Means", use_container_width=True):
-        st.session_state.pop("sample_input", None)
-        st.session_state["sample_status"] = "Reset all inputs to dataset means."
 
     if "sample_status" in st.session_state:
         st.caption(st.session_state["sample_status"])
@@ -276,6 +265,6 @@ with tab3:
 
         st.divider()
         if pred == 0:
-            st.success(f"### ✅ Result: **Normal Cell (0)** — Confidence: **{prob[0] * 100:.1f}%**")
+            st.success(f"### ✅ Result: **Normal Cell (0)** — Model Probability: **{prob[0] * 100:.2f}%**")
         else:
-            st.error(f"### ⚠️ Result: **Abnormal Cell (1)** — Confidence: **{prob[1] * 100:.1f}%**")
+            st.error(f"### ⚠️ Result: **Abnormal Cell (1)** — Model Probability: **{prob[1] * 100:.2f}%**")
