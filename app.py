@@ -207,6 +207,27 @@ with tab3:
     st.subheader("Predict a Single Blood Cell")
     selected_model_name = st.selectbox("Choose Model:", list(trained_models.keys()))
 
+    st.markdown("Load a real sample from the dataset to test:")
+    sample_cols = st.columns(3)
+    if sample_cols[0].button("🟢 Load Normal Sample (0)", use_container_width=True):
+        row = df_clean[df_clean["anomaly_label"] == 0].drop(columns=["anomaly_label"]).iloc[0]
+        st.session_state["sample_input"] = row.to_dict()
+        st.session_state["sample_status"] = "Loaded a real Normal (0) sample."
+
+    if sample_cols[1].button("🔴 Load Abnormal Sample (1)", use_container_width=True):
+        row = df_clean[df_clean["anomaly_label"] == 1].drop(columns=["anomaly_label"]).iloc[0]
+        st.session_state["sample_input"] = row.to_dict()
+        st.session_state["sample_status"] = "Loaded a real Abnormal (1) sample."
+
+    if sample_cols[2].button("🔄 Reset to Means", use_container_width=True):
+        st.session_state.pop("sample_input", None)
+        st.session_state["sample_status"] = "Reset all inputs to dataset means."
+
+    if "sample_status" in st.session_state:
+        st.caption(st.session_state["sample_status"])
+
+    sample_input = st.session_state.get("sample_input", {})
+
     st.markdown("Adjust the cell & patient parameters below:")
     input_data = {}
     cols = st.columns(3)
@@ -214,19 +235,35 @@ with tab3:
     for i, feat in enumerate(feature_names):
         with cols[i % 3]:
             if feat == "patient_sex":
-                val = st.selectbox("Patient Sex", options=[("Male", 0), ("Female", 1)], format_func=lambda x: x[0])
-                input_data[feat] = val[1]
+                default_sex = int(sample_input.get(feat, 0))
+                sex_options = [0, 1]
+                val = st.selectbox(
+                    "Patient Sex",
+                    options=sex_options,
+                    index=sex_options.index(default_sex) if default_sex in sex_options else 0,
+                    format_func=lambda x: "Male" if x == 0 else "Female"
+                )
+                input_data[feat] = val
             elif feat == "patient_age_group":
-                val = st.selectbox("Age Group", options=[("Pediatric", 0), ("Adult", 1), ("Elderly", 2)], format_func=lambda x: x[0])
-                input_data[feat] = val[1]
+                default_age = int(sample_input.get(feat, 1))
+                age_options = [0, 1, 2]
+                val = st.selectbox(
+                    "Age Group",
+                    options=age_options,
+                    index=age_options.index(default_age) if default_age in age_options else 1,
+                    format_func=lambda x: {0: "Pediatric", 1: "Adult", 2: "Elderly"}[x]
+                )
+                input_data[feat] = val
             else:
                 min_v = float(stats.loc["min", feat])
                 max_v = float(stats.loc["max", feat])
                 mean_v = float(stats.loc["mean", feat])
-                input_data[feat] = st.number_input(feat, min_value=min_v, max_value=max_v, value=mean_v)
+                default_v = float(sample_input.get(feat, mean_v))
+                default_v = min(max(default_v, min_v), max_v)
+                input_data[feat] = st.number_input(feat, min_value=min_v, max_value=max_v, value=default_v)
 
     if st.button("🚀 Predict Anomaly", type="primary", use_container_width=True):
-        input_df = pd.DataFrame([input_data])
+        input_df = pd.DataFrame([input_data])[feature_names]
         model = trained_models[selected_model_name]
 
         if selected_model_name == "Logistic Regression":
