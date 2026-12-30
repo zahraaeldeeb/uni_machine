@@ -104,10 +104,10 @@ st.markdown("**Machine Learning Classification Project** — Classifying blood c
 with st.sidebar:
     st.header("👥 Project Team")
     st.markdown("""
-    - **AlZahraa Mohamed Aldeeb**
-    - **Menna Allah Youssef**
-    - **Ahmed Tharwat**
+     - **Ahmed Tharwat**
     - **Mohamed Hamed**
+    - **AlZahraa Mohamed**
+    - **Menna Allah Youssef**
     """)
     st.divider()
     st.info("Dataset Source: [Kaggle - Blood Cell Anomaly Detection 2025](https://www.kaggle.com/datasets/alitaqishah/blood-cell-anomaly-detection-2025)")
